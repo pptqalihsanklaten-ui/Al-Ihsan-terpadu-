@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="id"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PPTQ Al Ihsan Terpadu</title>
+<link rel="icon" type="image/png" href="favicon.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png"><link rel="stylesheet" href="style.css">
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#0f5132">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js" defer></script>
+<script>window.OneSignalDeferred=window.OneSignalDeferred||[];OneSignalDeferred.push(async function(OneSignal){await OneSignal.init({appId:"20ad48ae-be1b-459c-8963-c9006e3ed3ce",notifyButton:{enable:false}});});</script>
+</head>
+<body>
+<header><div class="logo"><img src="logo.png" style="width:38px;height:38px;border-radius:50%;vertical-align:middle;margin-right:8px"> PPTQ Al Ihsan Terpadu</div><div class="head-right">
+<button id="bellBtn">🔔 <span id="bellCount" class="badge hidden">0</span></button>
+<button id="gearBtn">⚙️</button><button id="logoutBtn" class="hidden">Keluar</button></div></header>
+<div id="syncBadge" style="background:#dcfce7;color:#166534;text-align:center;padding:6px;font-weight:700;font-size:13px">✅ Tersinkron</div><div id="offlineBar" class="hidden" style="background:#f59e0b;color:#111;text-align:center;padding:8px;font-weight:700">📴 Mode Offline - Data tersimpan di HP, akan sinkron saat online lagi</div><main id="app"></main>
+<div id="settingsPanel" class="drawer hidden">
+<h3>⚙️ Pengaturan</h3>
+<label>Mode Tampilan</label><select id="setTheme"><option value="light">Mode Terang</option><option value="dark">Mode Gelap</option></select>
+<label>Font</label><select id="setFont"><option value="default">Default</option><option value="Poppins">Poppins</option><option value="Inter">Inter</option><option value="Nunito">Nunito</option><option value="Amiri">Amiri</option><option value="Lora">Lora</option></select>
+<label>Ukuran Huruf</label><select id="setSize"><option value="medium">Sedang</option><option value="small">Kecil</option><option value="large">Besar</option></select>
+<label>Berjalan di Aplikasi Lain</label><select id="setBg"><option value="on">Aktif</option><option value="off">Nonaktif</option></select>
+<label>Suara Dering Pembaruan</label><select id="setSound"><option value="1">Default - Dering 1</option><option value="2">Default - Dering 2</option><option value="3">Default - Dering 3</option><option value="none">Diam / Tanpa Suara</option></select>
+<button onclick="testSound()">🔊 Tes Suara</button>
+<label>Suara Custom</label><button disabled>Segera Hadir</button>
+<p class="muted">Suara custom akan dikembangkan nanti.</p>
+<button id="resetSet">Reset ke Default</button><button id="closeSet">Tutup</button>
+<p class="muted">PPTQ Al Ihsan Terpadu v1.0 • GitHub + Supabase</p></div>
+<div id="toast"></div>
+<script src="config.js"></script><script src="app.js"></script></body></html>

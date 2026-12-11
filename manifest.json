@@ -1,0 +1,13 @@
+{
+  "name": "PPTQ Al Ihsan Terpadu",
+  "short_name": "PPTQ Al Ihsan",
+  "description": "Aplikasi PPTQ Al Ihsan Terpadu - Admin, Wali Santri, Sangu, Syahriah, Kas, Penilaian",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#0f5132",
+  "theme_color": "#0f5132",
+  "icons": [
+    {"src": "icon-192.png","sizes": "192x192","type": "image/png"},
+    {"src": "icon-512.png","sizes": "512x512","type": "image/png"}
+  ]
+}
