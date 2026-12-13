@@ -1,7 +1,7 @@
 {
   "appId": "com.pptqalihsan.terpadu",
   "appName": "PPTQ Al Ihsan Terpadu",
-  "webDir": ".",
+  "webDir": "www",
   "server": {
     "androidScheme": "https",
     "allowNavigation": ["pptqalihsanklaten-ui.github.io", "*.supabase.co", "*.onesignal.com"]
