@@ -1,0 +1,12 @@
+{
+  "appId": "com.pptqalihsan.terpadu",
+  "appName": "PPTQ Al Ihsan Terpadu",
+  "webDir": ".",
+  "server": {
+    "androidScheme": "https",
+    "allowNavigation": ["pptqalihsanklaten-ui.github.io", "*.supabase.co", "*.onesignal.com"]
+  },
+  "android": {
+    "allowMixedContent": true
+  }
+}
