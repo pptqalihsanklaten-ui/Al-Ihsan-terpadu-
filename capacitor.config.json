@@ -3,8 +3,9 @@
   "appName": "PPTQ Al Ihsan Terpadu",
   "webDir": "www",
   "server": {
+    "url": "https://pptqalihsanklaten-ui.github.io/Al-Ihsan-terpadu-/",
     "androidScheme": "https",
-    "allowNavigation": ["pptqalihsanklaten-ui.github.io", "*.supabase.co", "*.onesignal.com"]
+    "allowNavigation": ["pptqalihsanklaten-ui.github.io", "*.supabase.co", "*.onesignal.com", "*.jsdelivr.net"]
   },
   "android": {
     "allowMixedContent": true
