@@ -26,7 +26,14 @@ jobs:
 
       - name: Tambah Android
         run: npx cap add android || true
-
+        
+      - name: Siapkan folder www
+        run: |
+          mkdir -p www
+          cp index.html app.js config.js style.css push-auto.js login-persist.js supabase-load.js manifest.json www/ || true
+          cp *.png www/ || true
+          cp OneSignalSDKWorker.js www/ || true
+          
       - name: Sync web ke Android
         run: npx cap sync android
 
