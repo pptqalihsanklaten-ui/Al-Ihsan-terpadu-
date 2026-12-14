@@ -1,0 +1,363 @@
+<!DOCTYPE html>
+<html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PPTQ Al Ihsan Terpadu - KOMPLIT PER WALI</title>
+<style>
+*{box-sizing:border-box}body{font-family:system-ui,sans-serif;margin:0;background:#0f172a;color:#fff}
+header{background:#0a5c36;padding:14px 16px;font-weight:800;font-size:18px;position:sticky;top:0;z-index:10;display:flex;justify-content:space-between;align-items:center}
+header button{width:auto;padding:8px 12px;background:#dc2626}
+.wrap{padding:12px;max-width:760px;margin:auto;padding-bottom:90px}
+.card{background:#1e293b;border-radius:14px;padding:14px;margin-bottom:12px}
+input,select,textarea,button{width:100%;padding:12px;border-radius:10px;border:0;margin-top:8px;font-size:16px}
+input,select,textarea{background:#0f172a;color:#fff;border:1px solid #334155}
+button{background:#16a34a;color:#fff;font-weight:700;cursor:pointer}
+button.ghost{background:#334155}button.red{background:#dc2626}button.blue{background:#2563eb}button.orange{background:#ea580c}
+.row{display:flex;gap:10px}.row>div{flex:1;background:#0f172a;border-radius:12px;padding:12px;text-align:center}
+.big{font-size:26px;font-weight:800}.muted{color:#94a3b8;font-size:13px}.small{font-size:13px}
+.item{background:#0f172a;border-radius:10px;padding:11px;margin-top:8px}
+.flex{display:flex;gap:8px;align-items:center}.flex button{width:auto;padding:8px 12px}
+.badge{background:#16a34a;padding:3px 9px;border-radius:20px;font-size:12px}.badge.warn{background:#ea580c}.badge.grey{background:#475569}
+.tabs{position:fixed;bottom:0;left:0;right:0;background:#1e293b;display:flex;padding:8px;gap:6px;z-index:10;overflow-x:auto}
+.tabs button{margin:0;padding:10px 8px;font-size:13px;background:#0f172a}.tabs button.on{background:#16a34a}
+.hidden{display:none}pre{white-space:pre-wrap;word-break:break-all;background:#000;padding:10px;border-radius:10px;color:#4ade80;font-size:12px}
+h2{margin:0 0 8px}h3{margin:14px 0 4px}
+</style>
+<!-- ONESIGNAL PUSH - biar notif muncul kayak WA / Facebook -->
+<script src="https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js" defer></script>
+<script>
+window.OneSignalDeferred = window.OneSignalDeferred || [];
+OneSignalDeferred.push(async function(OneSignal) {
+  await OneSignal.init({ appId: "20ad48ae-be1b-459c-8963-c9006e3ed3ce", allowLocalhostAsSecureOrigin: true });
+  // Minta izin pop-up kayak WA
+  try{ await OneSignal.Slidedown.promptPush(); }catch(e){}
+});
+async function mintaIzinNotif(){
+  try{
+    const OneSignal = window.OneSignal;
+    if(OneSignal){ await OneSignal.Slidedown.promptPush(); alert('Cek pop-up izin di atas. Pilih IZINKAN / ALLOW biar notif bisa muncul kayak WA.'); }
+    else alert('OneSignal belum ke-load, cek internet / buka lewat HTTPS (GitHub Pages sudah HTTPS).');
+  }catch(e){ alert('Gagal minta izin: '+e.message+'\nCara manual: klik gembok di address bar > Site settings > Notifications > Allow'); }
+}
+// Kirim PUSH ke semua wali lewat Edge Function send-push di Supabase
+async function setTagWali(kode){
+  try{
+    const OneSignal = window.OneSignal;
+    if(!OneSignal || !kode) return;
+    if(OneSignal.User && OneSignal.User.addTag) await OneSignal.User.addTag("kode_wali", kode);
+    if(OneSignal.login) await OneSignal.login(kode);
+    console.log('Tag wali diset:', kode);
+  }catch(e){ console.log('tag gagal', e); }
+}
+function cariKodeWali(santriId){
+  const row = D.kode.find(x => (Array.isArray(x.santri_ids) ? x.santri_ids : [x.santri_id]).includes(santriId));
+  return row ? row.kode : null;
+}
+async function kirimPush(judul, isi, kode_wali){
+
+  try{
+    const r = await fetch(SUPABASE_URL + '/functions/v1/send-push', {method:'POST', headers:{'Content-Type':'application/json','Authorization':'Bearer '+SUPABASE_ANON_KEY,'apikey':SUPABASE_ANON_KEY}, body: JSON.stringify({title: judul, message: isi, kode_wali: kode_wali || null})});
+    const t = await r.text();
+    console.log('push:', r.status, t);
+    return {ok: r.ok, txt: t};
+  }catch(e){ console.log('push gagal', e); return {ok:false, txt:e.message}; }
+}
+</script>
+</head><body>
+<header><span>🕌 PPTQ Al Ihsan Terpadu</span><button id="btnLogout" class="hidden" onclick="logout()">Keluar</button></header>
+<div class="wrap">
+
+<!-- ================= LOGIN ================= -->
+<div id="pageLogin" class="card">
+<h2>Login</h2><p class="muted">Admin: Email + Password. Wali: Kode Wali saja.</p>
+<input id="inpEmail" placeholder="Email Admin (kosongkan kalau Wali)">
+<input id="inpPass" type="password" placeholder="Password Admin">
+<input id="inpKode" placeholder="Kode Wali, contoh: ROZAQ-RIDHO">
+<button onclick="doLogin()">MASUK</button>
+<p id="loginMsg" class="muted"></p>
+<button class="orange" onclick="mintaIzinNotif()">🔔 AKTIFKAN NOTIF POP-UP (KAYAK WA)</button>
+<button class="ghost" onclick="tesKoneksi()">🔍 TES KONEKSI SUPABASE</button>
+<pre id="tesOut" class="hidden"></pre>
+<p class="muted">Tes harusnya: STATUS 200, santri 4, kode_wali 2. Kalau 401 = ANON KEY kepotong. Kalau 0 = RLS belum mati / tabel kosong.</p>
+</div>
+
+<!-- ================= DASHBOARD ================= -->
+<div id="pageDash" class="card hidden">
+<h2>Dashboard</h2><p><b id="sapaan"></b> <span id="statusSync" class="badge grey">Memuat...</span></p>
+<div class="row"><div><div class="big" id="jmlSantri">0</div><div>Total Santri</div></div><div><div class="big" id="jmlKode">0</div><div>Kode Wali</div></div><div><div class="big" id="jmlSangu">0</div><div>Data Sangu</div></div></div>
+<div class="row" style="margin-top:10px"><div><div class="big" id="jmlSyah">0</div><div>Syahriah</div></div><div><div class="big" id="jmlKas">0</div><div>Kas</div></div><div><div class="big" id="jmlNilai">0</div><div>Penilaian</div></div></div>
+<h3>Santri Saya</h3><div id="listSantriDash"></div>
+<h3>Notifikasi Terbaru</h3><div id="listNotifDash"></div>
+</div>
+
+<!-- ================= SANTRI ================= -->
+<div id="pageSantri" class="card hidden">
+<h2>Data Santri</h2><div id="listSantri"></div>
+<div id="formSantri" class="hidden">
+<h3>Tambah / Edit Santri</h3>
+<input id="sId" placeholder="ID, contoh: s5 (otomatis kalau kosong)">
+<input id="sNama" placeholder="Nama santri">
+<input id="sNis" placeholder="NIS">
+<input id="sKelas" placeholder="Kelas, contoh: Tahfidz 1">
+<input id="sKamar" placeholder="Kamar">
+<input id="sWali" placeholder="Nama Wali">
+<input id="sHp" placeholder="HP Wali">
+<select id="sSyah"><option value="mandiri">Syahriah: Mandiri</option><option value="beasiswa">Beasiswa</option><option value="keringanan">Keringanan</option></select>
+<input id="sNominal" type="number" placeholder="Nominal Syahriah">
+<button onclick="simpanSantri()">💾 SIMPAN SANTRI</button>
+<button class="ghost" onclick="batalSantri()">Batal</button>
+</div>
+<button id="btnTambahSantri" onclick="bukaFormSantri()">+ TAMBAH SANTRI</button>
+</div>
+
+<!-- ================= WALI / KODE ================= -->
+<div id="pageWali" class="card hidden">
+<h2>Kode Wali</h2><p class="muted">1 kode bisa untuk beberapa santri, contoh ROZAQ-RIDHO untuk Rozaq + Ridho.</p>
+<div id="listWali"></div>
+<div id="formWali">
+<h3>Tambah Kode Wali</h3>
+<input id="wKode" placeholder="Kode, contoh: AHMAD-BUDI">
+<input id="wNama" placeholder="Nama Wali">
+<input id="wIds" placeholder="ID Santri dipisah koma, contoh: s1,s2">
+<button onclick="tambahWali()">+ SIMPAN KODE WALI</button>
+</div>
+</div>
+
+<!-- ================= SANGU ================= -->
+<div id="pageSangu" class="card hidden">
+<h2>Sangu</h2>
+<select id="sgSantri"></select>
+<input id="sgNominal" type="number" placeholder="Nominal, contoh: 50000">
+<input id="sgKet" placeholder="Keterangan, contoh: Sangu mingguan">
+<button onclick="tambahSangu()">+ CATAT SANGU</button>
+<div id="listSangu"></div>
+</div>
+
+<!-- ================= SYAHRIAH ================= -->
+<div id="pageSyah" class="card hidden">
+<h2>Syahriah</h2>
+<select id="sySantri"></select>
+<input id="syNominal" type="number" placeholder="Nominal">
+<select id="syStatus"><option value="lunas">Lunas</option><option value="belum">Belum Lunas</option><option value="cicil">Cicil</option></select>
+<input id="syBulan" placeholder="Bulan, contoh: Desember 2026">
+<button onclick="tambahSyah()">+ CATAT SYAHRIAH</button>
+<div id="listSyah"></div>
+</div>
+
+<!-- ================= KAS ================= -->
+<div id="pageKas" class="card hidden">
+<h2>Kas</h2>
+<select id="kJenis"><option value="masuk">Kas Masuk</option><option value="keluar">Kas Keluar</option></select>
+<input id="kNominal" type="number" placeholder="Nominal">
+<input id="kKet" placeholder="Keterangan">
+<button onclick="tambahKas()">+ CATAT KAS</button>
+<div id="listKas"></div>
+</div>
+
+<!-- ================= PENILAIAN ================= -->
+<div id="pageNilai" class="card hidden">
+<h2>Penilaian</h2>
+<select id="nSantri"></select>
+<input id="nMapel" placeholder="Mapel / Hafalan, contoh: Tahfidz Juz 30">
+<input id="nNilai" type="number" placeholder="Nilai 0-100">
+<input id="nCat" placeholder="Catatan">
+<button onclick="tambahNilai()">+ SIMPAN NILAI</button>
+<div id="listNilai"></div>
+</div>
+
+<!-- ================= NOTIFIKASI ================= -->
+<div id="pageNotif" class="card hidden">
+<h2>Notifikasi</h2><p class="muted">Wali lihat notifikasi untuk santri-nya di sini. Admin bisa kirim0 notifikasi manual.</p>
+<input id="nfJudul" placeholder="Judul notifikasi">
+<textarea id="nfIsi" placeholder="Isi notifikasi, contoh: Rozaq sudah menerima sangu Rp 50.000, sisa ..."></textarea>
+<button onclick="kirimNotif()">📣 KIRIM NOTIFIKASI</button>
+<div id="listNotif"></div>
+</div>
+
+<!-- ================= PENGATURAN ================= -->
+<div id="pageSet" class="card hidden">
+<h2>Pengaturan</h2>
+<p class="muted">Nama aplikasi & pesan. Tersimpan di HP ini.</p>
+<input id="setNama" placeholder="Nama Aplikasi">
+<button onclick="simpanSet()">💾 SIMPAN PENGATURAN</button>
+<button class="blue" onclick="muatData(true)">🔄 SINKRON ULANG DARI SUPABASE</button>
+<button class="orange" onclick="tesKoneksi()">🔍 TES KONEKSI LAGI</button>
+<pre id="tesOut2" class="hidden"></pre>
+<p class="muted">Versi BERSIH - 1 file. Tidak ada lagi app.js / config.js / supabase-load.js terpisah.</p>
+</div>
+
+</div>
+<div class="tabs hidden" id="tabs">
+<button id="tabDash" class="on" onclick="showPage('Dash')">🏠 Dashboard</button>
+<button id="tabSantri" onclick="showPage('Santri')">👳 Santri</button>
+<button id="tabWali" onclick="showPage('Wali')">👨‍👩‍👦 Wali</button>
+<button id="tabSangu" onclick="showPage('Sangu')">💰 Sangu</button>
+<button id="tabSyah" onclick="showPage('Syah')">📅 Syahriah</button>
+<button id="tabKas" onclick="showPage('Kas')">🏦 Kas</button>
+<button id="tabNilai" onclick="showPage('Nilai')">📝 Nilai</button>
+<button id="tabNotif" onclick="showPage('Notif')">🔔 Notif</button>
+<button id="tabSet" onclick="showPage('Set')">⚙️ Atur</button>
+</div>
+
+<script>
+// ================= CONFIG - ISI 2 INI SAJA =================
+const SUPABASE_URL = "https://xfkyybnrhtnuvvrrxlp.supabase.co";
+const SUPABASE_ANON_KEY = "sb_publishable_q2HLnTaK8n3-9Np_g6TWAQ_V4BRuByV
+‎"; // Supabase > Settings > API > anon public key, copy SEMUA sampai habis
+const ADMIN_EMAIL = "pptqalihsan2@gmail.com";
+const ADMIN_PASSWORD = "Berkah123";
+// ===========================================================
+let D={santri:[],kode:[],sangu:[],syah:[],kas:[],nilai:[],notif:[]};
+function H(){return {'apikey':SUPABASE_ANON_KEY,'Authorization':'Bearer '+SUPABASE_ANON_KEY}}
+async function apiGet(t,sel='*'){try{const r=await fetch(SUPABASE_URL+'/rest/v1/'+t+'?select='+sel+'&order=id',{headers:H()});const j=await r.json();return{status:r.status,data:Array.isArray(j)?j:[]}}catch(e){return{status:0,data:[]}}}
+async function apiPost(t,obj){try{const r=await fetch(SUPABASE_URL+'/rest/v1/'+t,{method:'POST',headers:{...H(),'Content-Type':'application/json','Prefer':'return=representation'},body:JSON.stringify(obj)});const txt=await r.text();return{ok:r.ok,txt}}catch(e){return{ok:false,txt:e.message}}}
+async function apiDel(t,cond){try{const r=await fetch(SUPABASE_URL+'/rest/v1/'+t+'?'+cond,{method:'DELETE',headers:H()});return{ok:r.ok}}catch(e){return{ok:false}}}
+async function tesKoneksi(){
+  const o=document.getElementById('tesOut'); const o2=document.getElementById('tesOut2');
+  [o,o2].forEach(x=>{if(x){x.classList.remove('hidden')}});
+  if(SUPABASE_ANON_KEY.indexOf('PASTE')!==-1){const t='BELUM DIISI: ANON KEY masih PASTE-...\nBuka Supabase > Settings > API > copy anon key lengkap, tempel di bagian CONFIG atas.';o.textContent=t;o2.textContent=t;return;}
+  o.textContent='Menghubungi Supabase...';
+  const s=await apiGet('santri'),k=await apiGet('kode_wali'),sg=await apiGet('sangu'),sy=await apiGet('syahriah'),ks=await apiGet('kas'),nl=await apiGet('penilaian'),nf=await apiGet('notifikasi');
+  const t='URL: '+SUPABASE_URL+'\nKEY panjang: '+SUPABASE_ANON_KEY.length+' huruf (kalau <100 berarti kepotong!)\n\nsantri: '+s.status+' jumlah '+s.data.length+'\nkode_wali: '+k.status+' jumlah '+k.data.length+'\nsangu: '+sg.status+' jumlah '+sg.data.length+'\nsyahriah: '+sy.status+' jumlah '+sy.data.length+'\nkas: '+ks.status+' jumlah '+ks.data.length+'\npenilaian: '+nl.status+' jumlah '+nl.data.length+'\nnotifikasi: '+nf.status+' jumlah '+nf.data.length+'\n\nHarusnya santri 4, kode_wali 2. Kalau 401 = key salah/kepotong. Kalau tabel lain 404 = tabel belum dibuat, tidak apa-apa, jalankan SQL di file BUAT-TABEL.sql';
+  o.textContent=t;o2.textContent=t;
+}
+function role(){return localStorage.getItem('pptq_role')||''}
+function kodeWali(){return localStorage.getItem('pptq_kode')||''}
+function santriUntukWali(){
+  const row=D.kode.find(x=>x.kode===kodeWali()); let ids=[];
+  if(row){ if(Array.isArray(row.santri_ids)) ids=row.santri_ids; else if(row.santri_id) ids=[row.santri_id]; }
+  return D.santri.filter(x=>ids.includes(x.id));
+}
+function tampilSantri(){ return role()==='wali' ? santriUntukWali() : D.santri; }
+async function muatData(manual){
+  const s=await apiGet('santri'),k=await apiGet('kode_wali'),sg=await apiGet('sangu'),sy=await apiGet('syahriah'),ks=await apiGet('kas'),nl=await apiGet('penilaian'),nf=await apiGet('notifikasi');
+  D.santri=s.data; D.kode=k.data; D.sangu=sg.data; D.syah=sy.data; D.kas=ks.data; D.nilai=nl.data; D.notif=nf.data;
+  // Simpan juga ke localStorage biar bisa dibuka offline
+  try{localStorage.setItem('pptq_cache',JSON.stringify(D))}catch(e){}
+  document.getElementById('jmlSantri').textContent=tampilSantri().length;
+  document.getElementById('jmlKode').textContent=D.kode.length;
+  document.getElementById('jmlSangu').textContent=D.sangu.length;
+  document.getElementById('jmlSyah').textContent=D.syah.length;
+  document.getElementById('jmlKas').textContent=D.kas.length;
+  document.getElementById('jmlNilai').textContent=D.nilai.length;
+  document.getElementById('statusSync').textContent = D.santri.length>0 ? '✅ Tersinkron ('+D.santri.length+')' : '⚠️ 0 - Tekan TES KONEKSI';
+  document.getElementById('statusSync').className='badge '+(D.santri.length>0?'':'warn');
+  renderSemua();
+  if(manual) alert('Sinkron selesai. Santri: '+D.santri.length+', Kode: '+D.kode.length);
+}
+function optSantri(){return tampilSantri().map(x=>'<option value="'+x.id+'">'+(x.nama||x.id)+' ('+x.id+')</option>').join('')}
+function renderSemua(){
+  const isWali=role()==='wali';
+  document.getElementById('btnTambahSantri').style.display=isWali?'none':'block';
+  document.getElementById('formWali').style.display=isWali?'none':'block';
+  // Dashboard list
+  document.getElementById('listSantriDash').innerHTML = tampilSantri().length? tampilSantri().map(x=>'<div class="item"><b>'+(x.nama||'-')+'</b><br><span class="muted">'+(x.nis||'')+' • '+(x.kelas||'')+' • '+(x.kamar||'')+'</span></div>').join('') : '<p class="muted">Belum ada santri.</p>';
+  // Santri list
+  document.getElementById('listSantri').innerHTML = tampilSantri().length? tampilSantri().map(x=>'<div class="item"><div><b>'+(x.nama||'-')+'</b><br><span class="muted">'+(x.nis||'')+' • '+(x.kelas||'')+' • Wali: '+(x.wali||'-')+'</span></div>'+(isWali?'':'<div class="flex"><button class="blue" onclick="editSantri(\''+x.id+'\')">Edit</button><button class="red" onclick="hapusSantri(\''+x.id+'\')">Hapus</button></div>')+'</div>').join('') : '<p class="muted">Belum ada santri.</p>';
+  // Wali list
+  document.getElementById('listWali').innerHTML = D.kode.length? D.kode.map(x=>{const ids=Array.isArray(x.santri_ids)?x.santri_ids.join(', '):(x.santri_id||'');const names=D.santri.filter(s=> (Array.isArray(x.santri_ids)?x.santri_ids:[x.santri_id]).includes(s.id)).map(s=>s.nama).join(', ');return '<div class="item"><b>'+x.kode+'</b><br><span class="muted">'+(x.nama||x.nama_wali||'')+' • Santri: '+(names||ids||'-')+'</span>'+(isWali?'':'<br><button class="red" style="width:auto;margin-top:8px" onclick="hapusWali(\''+x.kode+'\')">Hapus</button>')+'</div>'}).join('') : '<p class="muted">Belum ada kode wali.</p>';
+  // Selects
+  ['sgSantri','sySantri','nSantri'].forEach(id=>{const el=document.getElementById(id); if(el) el.innerHTML=optSantri()});
+  // Sangu / Syah / Kas / Nilai / Notif - filter untuk wali: hanya santri-nya
+  const idsWali = isWali ? tampilSantri().map(x=>x.id) : null;
+  const f = (arr,field)=> isWali ? arr.filter(x=>idsWali.includes(x[field])) : arr;
+  document.getElementById('listSangu').innerHTML = f(D.sangu,'santri_id').slice().reverse().map(x=>'<div class="item"><b>'+(D.santri.find(s=>s.id===x.santri_id)?.nama||x.santri_id)+'</b> - Rp '+(x.nominal||0)+'<br><span class="muted">'+(x.keterangan||x.ket||'')+' • '+(x.created_at||'').slice(0,10)+'</span></div>').join('')||'<p class="muted">Belum ada sangu.</p>';
+  document.getElementById('listSyah').innerHTML = f(D.syah,'santri_id').slice().reverse().map(x=>'<div class="item"><b>'+(D.santri.find(s=>s.id===x.santri_id)?.nama||x.santri_id)+'</b> - Rp '+(x.nominal||0)+' - '+(x.status||'')+'<br><span class="muted">'+(x.bulan||'')+'</span></div>').join('')||'<p class="muted">Belum ada syahriah.</p>';
+  document.getElementById('listKas').innerHTML = D.kas.slice().reverse().map(x=>'<div class="item"><b>'+(x.jenis||'')+'</b> - Rp '+(x.nominal||0)+'<br><span class="muted">'+(x.keterangan||x.ket||'')+'</span></div>').join('')||'<p class="muted">Belum ada kas.</p>';
+  document.getElementById('listNilai').innerHTML = f(D.nilai,'santri_id').slice().reverse().map(x=>'<div class="item"><b>'+(D.santri.find(s=>s.id===x.santri_id)?.nama||x.santri_id)+'</b> - '+(x.mapel||x.mata_pelajaran||'')+' : '+(x.nilai||'')+'<br><span class="muted">'+(x.catatan||'')+'</span></div>').join('')||'<p class="muted">Belum ada penilaian.</p>';
+  document.getElementById('listNotif').innerHTML = D.notif.slice().reverse().map(x=>'<div class="item"><b>'+(x.judul||'Notifikasi')+'</b><br><span>'+(x.isi||x.pesan||'')+'</span><br><span class="muted">'+(x.created_at||'').slice(0,16)+'</span></div>').join('')||'<p class="muted">Belum ada notifikasi.</p>';
+  document.getElementById('listNotifDash').innerHTML = document.getElementById('listNotif').innerHTML;
+}
+function showPage(n){
+  ['Login','Dash','Santri','Wali','Sangu','Syah','Kas','Nilai','Notif','Set'].forEach(p=>{const el=document.getElementById('page'+p); if(el) el.classList.add('hidden')});
+  document.getElementById('page'+n).classList.remove('hidden');
+  document.querySelectorAll('.tabs button').forEach(b=>b.classList.remove('on'));
+  const t=document.getElementById('tab'+n); if(t) t.classList.add('on');
+  if(n!=='Login' && role()) muatData(false);
+}
+async function doLogin(){
+  const email=document.getElementById('inpEmail').value.trim();
+  const pass=document.getElementById('inpPass').value.trim();
+  const kode=document.getElementById('inpKode').value.trim().toUpperCase();
+  const msg=document.getElementById('loginMsg');
+  if(SUPABASE_ANON_KEY.indexOf('PASTE')!==-1){msg.textContent='ANON KEY belum diisi! Isi dulu di CONFIG atas, baru login.';return;}
+  if(email && pass){
+    if(email===ADMIN_EMAIL && pass===ADMIN_PASSWORD){
+      localStorage.setItem('pptq_role','admin'); localStorage.setItem('pptq_kode','');
+      masuk('Halo, Admin'); return;
+    } else {msg.textContent='Email / password admin salah.';return;}
+  }
+  if(kode){
+    const k=await apiGet('kode_wali');
+    const row=k.data.find(x=>x.kode===kode);
+    if(row){ localStorage.setItem('pptq_role','wali'); localStorage.setItem('pptq_kode',kode); setTagWali(kode); setTagWali(kode); masuk('Halo, Wali '+kode); return; }
+    else {msg.textContent='Kode wali tidak ketemu. Status: '+k.status+'. Cek tabel kode_wali di Supabase.';return;}
+  }
+  msg.textContent='Isi Email+Password Admin, atau Kode Wali.';
+}
+function masuk(sapaan){
+  document.getElementById('sapaan').textContent=sapaan;
+  document.getElementById('pageLogin').classList.add('hidden');
+  document.getElementById('tabs').classList.remove('hidden');
+  document.getElementById('btnLogout').classList.remove('hidden');
+  showPage('Dash');
+}
+function logout(){localStorage.removeItem('pptq_role');localStorage.removeItem('pptq_kode');location.reload();}
+function bukaFormSantri(){document.getElementById('formSantri').classList.remove('hidden');document.getElementById('sId').value='';document.getElementById('sNama').value='';document.getElementById('sNis').value='';document.getElementById('sKelas').value='';document.getElementById('sKamar').value='';document.getElementById('sWali').value='';document.getElementById('sHp').value='';}
+function batalSantri(){document.getElementById('formSantri').classList.add('hidden');}
+function editSantri(id){const x=D.santri.find(s=>s.id===id); if(!x) return; document.getElementById('formSantri').classList.remove('hidden');document.getElementById('sId').value=x.id;document.getElementById('sNama').value=x.nama||'';document.getElementById('sNis').value=x.nis||'';document.getElementById('sKelas').value=x.kelas||'';document.getElementById('sKamar').value=x.kamar||'';document.getElementById('sWali').value=x.wali||'';document.getElementById('sHp').value=x.hp||'';window.scrollTo(0,document.body.scrollHeight);}
+async function simpanSantri(){
+  const nama=document.getElementById('sNama').value.trim(); if(!nama) return alert('Isi nama dulu');
+  let id=document.getElementById('sId').value.trim(); if(!id) id='s'+Date.now();
+  const obj={id:id,nama:nama,nis:document.getElementById('sNis').value.trim(),kelas:document.getElementById('sKelas').value.trim(),kamar:document.getElementById('sKamar').value.trim(),wali:document.getElementById('sWali').value.trim(),hp:document.getElementById('sHp').value.trim(),syahriah:document.getElementById('sSyah').value,nominal:parseInt(document.getElementById('sNominal').value||'0')};
+  const ada=D.santri.find(s=>s.id===id);
+  if(ada){ await apiDel('santri','id=eq.'+encodeURIComponent(id)); }
+  const r=await apiPost('santri',obj);
+  if(r.ok){alert('Santri tersimpan');batalSantri();await muatData(false);} else alert('Gagal: '+r.txt.slice(0,500));
+}
+async function hapusSantri(id){if(!confirm('Hapus santri '+id+'?'))return;await apiDel('santri','id=eq.'+encodeURIComponent(id));await muatData(false);}
+async function tambahWali(){
+  const kode=document.getElementById('wKode').value.trim().toUpperCase(); const nama=document.getElementById('wNama').value.trim(); const ids=document.getElementById('wIds').value.trim().split(',').map(s=>s.trim()).filter(Boolean);
+  if(!kode) return alert('Isi kode dulu');
+  const r=await apiPost('kode_wali',{kode:kode,nama:nama,santri_ids:ids,aktif:true});
+  if(r.ok){alert('Kode wali tersimpan');await muatData(false);} else alert('Gagal: '+r.txt.slice(0,500));
+}
+async function hapusWali(kode){if(!confirm('Hapus kode '+kode+'?'))return;await apiDel('kode_wali','kode=eq.'+encodeURIComponent(kode));await muatData(false);}
+async function tambahSangu(){
+  const sid=document.getElementById('sgSantri').value; const nom=parseInt(document.getElementById('sgNominal').value||'0');
+  const r=await apiPost('sangu',{santri_id:sid,nominal:nom,keterangan:document.getElementById('sgKet').value});
+  if(r.ok){kirimPush('Sangu - PPTQ Al Ihsan', 'Santri ' + (D.santri.find(s=>s.id===sid)?.nama||sid) + ' menerima sangu Rp ' + nom, cariKodeWali(sid))?.nama||sid) + ' menerima sangu Rp ' + nom); await apiPost('notifikasi',{judul:'Sangu',isi:'Santri '+ (D.santri.find(s=>s.id===sid)?.nama||sid) +' menerima sangu Rp '+nom});alert('Sangu tersimpan');await muatData(false);} else alert('Gagal (tabel sangu belum ada? Jalankan BUAT-TABEL.sql): '+r.txt.slice(0,300));
+}
+async function tambahSyah(){
+  const sid=document.getElementById('sySantri').value; const nom=parseInt(document.getElementById('syNominal').value||'0');
+  const r=await apiPost('syahriah',{santri_id:sid,nominal:nom,status:document.getElementById('syStatus').value,bulan:document.getElementById('syBulan').value});
+  if(r.ok){alert('Syahriah tersimpan');await muatData(false);} else alert('Gagal (tabel syahriah belum ada? Jalankan BUAT-TABEL.sql): '+r.txt.slice(0,300));
+}
+async function tambahKas(){
+  const r=await apiPost('kas',{jenis:document.getElementById('kJenis').value,nominal:parseInt(document.getElementById('kNominal').value||'0'),keterangan:document.getElementById('kKet').value});
+  if(r.ok){alert('Kas tersimpan');await muatData(false);} else alert('Gagal: '+r.txt.slice(0,300));
+}
+async function tambahNilai(){
+  const sid=document.getElementById('nSantri').value;
+  const r=await apiPost('penilaian',{santri_id:sid,mapel:document.getElementById('nMapel').value,nilai:parseInt(document.getElementById('nNilai').value||'0'),catatan:document.getElementById('nCat').value});
+  if(r.ok){alert('Nilai tersimpan');await muatData(false);} else alert('Gagal: '+r.txt.slice(0,300));
+}
+async function kirimNotif(){ const _j=document.getElementById('nfJudul').value.trim()||'Notifikasi'; const _i=document.getElementById('nfIsi').value.trim(); if(_i){ kirimPush(_j,_i); } 
+  const j=document.getElementById('nfJudul').value.trim()||'Notifikasi'; const isi=document.getElementById('nfIsi').value.trim(); if(!isi) return alert('Isi notifikasi dulu');
+  const r=await apiPost('notifikasi',{judul:j,isi:isi});
+  if(r.ok){alert('Notifikasi terkirim');await muatData(false);} else alert('Gagal: '+r.txt.slice(0,300));
+}
+function simpanSet(){localStorage.setItem('pptq_nama',document.getElementById('setNama').value);alert('Pengaturan tersimpan');}
+// Auto-login kayak WA: kalau sudah pernah login, langsung masuk
+(function(){
+  const r=role();
+  if(r){
+    document.getElementById('pageLogin').classList.add('hidden');
+    document.getElementById('tabs').classList.remove('hidden');
+    document.getElementById('btnLogout').classList.remove('hidden');
+    document.getElementById('sapaan').textContent = r==='admin' ? 'Halo, Admin' : 'Halo, Wali '+kodeWali(); if(r==='wali') setTagWali(kodeWali());
+    showPage('Dash');
+  } else {
+    // Coba tampilkan cache biar tidak 0 saat offline
+    try{const c=JSON.parse(localStorage.getItem('pptq_cache')||'null'); if(c){D=c; renderSemua();}}catch(e){}
+  }
+})();
+</script></body></html>
