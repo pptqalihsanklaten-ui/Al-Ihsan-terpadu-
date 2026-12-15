@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PPTQ Al Ihsan Terpadu</title>
+<style>
+*{box-sizing:border-box;font-family:system-ui,sans-serif}
+body{margin:0;background:#0f1e17;color:#0f1e17;min-height:100vh}
+.top{background:linear-gradient(135deg,#0b7a43,#083d22);color:#fff;padding:22px 18px 28px;border-radius:0 0 28px 28px}
+.top small{letter-spacing:.15em;font-size:11px;opacity:.85;text-transform:uppercase}
+.top h1{margin:6px 0 2px;font-size:26px;line-height:1.1}
+.top p{margin:0;opacity:.9;font-size:13px}
+.badge{display:inline-block;background:#ffc93c;color:#1a1a1a;font-weight:800;font-size:11px;padding:6px 10px;border-radius:999px;margin-top:10px}
+.wrap{padding:16px}
+.card{background:#fff;border-radius:20px;padding:18px;box-shadow:0 8px 24px rgba(0,0,0,.08)}
+label{font-size:12px;font-weight:700;color:#555}
+input{width:100%;padding:13px 14px;margin:6px 0 12px;border:1.5px solid #e5e7eb;border-radius:14px;font-size:15px;background:#f9fafb;outline:none}
+input:focus{border-color:#0b7a43;background:#fff}
+.btn{width:100%;padding:14px;border:0;border-radius:14px;background:#0b7a43;color:#fff;font-weight:800;font-size:15px;cursor:pointer}
+.btn2{background:#111}
+#msg{color:#c00;font-size:13px;margin-top:10px;min-height:18px;font-weight:600}
+.tabs{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0}
+.tab{padding:9px 14px;background:#eef2ef;border-radius:999px;font-size:13px;font-weight:700;cursor:pointer}
+.tab.on{background:#0b7a43;color:#fff}
+.stat{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+.stat div{background:#f6f8f6;border-radius:16px;padding:12px}
+.stat b{font-size:20px}
+.muted{font-size:12px;color:#888}
+.row{display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid #f1f1f1}
+.avatar{width:42px;height:42px;border-radius:12px;background:#e6f3ec;color:#0b7a43;display:flex;align-items:center;justify-content:center;font-weight:800}
+</style></head><body>
+<div class="top"><small>PPTQ Al Ihsan Terpadu - Klaten</small><h1>Assalamu'alaikum,<br>Selamat Datang.</h1><p>Kelola santri, sangu, syahriah & penilaian dalam satu aplikasi.</p><span class="badge">APLIKASI RESMI PESANTREN</span></div>
+<div class="wrap">
+<div id="loginBox" class="card">
+<h3 style="margin:0">Masuk Akun</h3><p class="muted" style="margin:4px 0 14px">Admin pakai email + password. Wali pakai kode wali.</p>
+<label>EMAIL ADMIN</label><input id="email" placeholder="pptqalihsan2@gmail.com">
+<label>PASSWORD ADMIN</label><input id="pass" type="password" placeholder="Password admin">
+<label>KODE WALI</label><input id="kode" placeholder="Contoh : ROZAQ-RIDHO">
+<button class="btn" onclick="doLogin()">Masuk</button><div id="msg"></div>
+<p class="muted" style="text-align:center">Lupa kode wali? Hubungi admin pesantren.</p>
+</div>
+<div id="appBox" class="card" style="display:none">
+<div style="display:flex;justify-content:space-between;align-items:center"><div><div class="muted">MASUK SEBAGAI</div><b id="who" style="font-size:18px"></b></div><button onclick="logout()" style="border:0;background:#fee2e2;color:#b91c1c;padding:9px 14px;border-radius:999px;font-weight:700">Keluar</button></div>
+<div class="stat"><div><span>TOTAL SANTRI</span><br><b id="cSantri">0</b></div><div><span>KODE WALI</span><br><b id="cWali">0</b></div></div>
+<div class="tabs"><span class="tab on" onclick="showPage('Santri',this)">Santri</span><span class="tab" onclick="showPage('Wali',this)">Wali</span><span class="tab" onclick="showPage('Sangu',this)">Sangu</span><span class="tab" onclick="showPage('Syah',this)">Syahriah</span><span class="tab" onclick="showPage('Kas',this)">Kas</span><span class="tab" onclick="showPage('Nilai',this)">Nilai</span></div>
+<div id="content"></div>
+<button class="btn btn2" onclick="loadAll()">Muat Ulang Data</button><div id="loadMsg" class="muted" style="margin-top:10px"></div>
+</div>
+<p class="muted" style="text-align:center;margin-top:16px">2026 PPTQ Al Ihsan Terpadu</p>
+</div>
+<script>
+const SUPABASE_URL = "https://xfkyybnrhtnuvvrrxlp.supabase.co";
+const SUPABASE_ANON_KEY = "sb_publishable_Nh7pB44Heh2RLfMJiTdd4A_K6d9Q5SR";
+const ADMIN_EMAIL = "pptqalihsan2@gmail.com";
+const ADMIN_PASSWORD = "Berkah123";
+let D = {santri:[], kode:[], sangu:[], syah:[], kas:[], nilai:[]};
+async function apiGet(t){
+  try{
+    var url = SUPABASE_URL + "/rest/v1/" + t + "?select=*&apikey=" + encodeURIComponent(SUPABASE_ANON_KEY);
+    var r = await fetch(url);
+    var j = await r.json();
+    return {status: r.status, data: Array.isArray(j) ? j : [], err: ""};
+  }catch(e){
+    return {status: 0, data: [], err: String(e)};
+  }
+}
+function showPage(p, el){
+  var tabs = document.querySelectorAll('.tab');
+  for(var i=0;i<tabs.length;i++){tabs[i].classList.remove('on');}
+  if(el){el.classList.add('on');}
+  var h = "";
+  if(p==='Santri'){
+    h = "<h3>Daftar Santri</h3>";
+    for(var i=0;i<D.santri.length;i++){var s=D.santri[i]; var nm=s.nama||s.name||"-"; h += '<div class="row"><div class="avatar">'+nm.charAt(0)+'</div><div style="flex:1"><b>'+nm+'</b><div class="muted">'+(s.kelas||'')+'</div></div><span>AKTIF</span></div>';}
+    if(D.santri.length===0){h += '<p class="muted">Belum ada santri</p>';}
+  }
+  if(p==='Wali'){
+    h = "<h3>Kode Wali</h3>";
+    for(var i=0;i<D.kode.length;i++){var k=D.kode[i]; h += '<div class="row"><div class="avatar">W</div><div style="flex:1"><b>'+(k.kode||k.kode_wali||"-")+'</b><div class="muted">'+(k.santri||k.nama_santri||'')+'</div></div></div>';}
+    if(D.kode.length===0){h += '<p class="muted">Belum ada kode wali</p>';}
+  }
+  if(p==='Sangu'){h = "<h3>Sangu ("+D.sangu.length+")</h3><p class='muted'>"+JSON.stringify(D.sangu)+"</p>";}
+  if(p==='Syah'){h = "<h3>Syahriah ("+D.syah.length+")</h3><p class='muted'>"+JSON.stringify(D.syah)+"</p>";}
+  if(p==='Kas'){h = "<h3>Kas ("+D.kas.length+")</h3><p class='muted'>"+JSON.stringify(D.kas)+"</p>";}
+  if(p==='Nilai'){h = "<h3>Penilaian ("+D.nilai.length+")</h3><p class='muted'>"+JSON.stringify(D.nilai)+"</p>";}
+  document.getElementById('content').innerHTML = h;
+}
+async function loadAll(){
+  document.getElementById('loadMsg').textContent = 'Memuat...';
+  var s = await apiGet('santri'); D.santri = s.data;
+  var k = await apiGet('kode_wali'); D.kode = k.data;
+  var sg = await apiGet('sangu'); D.sangu = sg.data;
+  var sy = await apiGet('syahriah'); D.syah = sy.data;
+  var ks = await apiGet('kas'); D.kas = ks.data;
+  var n = await apiGet('penilaian'); D.nilai = n.data;
+  document.getElementById('cSantri').textContent = D.santri.length;
+  document.getElementById('cWali').textContent = D.kode.length;
+  document.getElementById('loadMsg').textContent = 'Santri: '+D.santri.length+' | Kode wali: '+D.kode.length+' (status: '+s.status+')';
+  showPage('Santri', document.querySelector('.tab'));
+}
+async function doLogin(){
+  var msg = document.getElementById('msg'); msg.textContent = '';
+  var email = document.getElementById('email').value.trim();
+  var pass = document.getElementById('pass').value.trim();
+  var kode = document.getElementById('kode').value.trim().toUpperCase();
+  if(SUPABASE_ANON_KEY.indexOf('PASTE') !== -1){msg.textContent = 'ANON KEY belum diisi! Ganti PASTE-ANON-KEY di CONFIG dengan key Supabase.'; return;}
+  if(email && pass){
+    if(email === ADMIN_EMAIL && pass === ADMIN_PASSWORD){
+      localStorage.setItem('pptq_role','admin'); localStorage.setItem('pptq_kode','');
+      openApp('Admin'); await loadAll(); return;
+    }
+    msg.textContent = 'Email / password admin salah'; return;
+  }
+  if(kode){
+    var r = await apiGet('kode_wali');
+    var found = null;
+    for(var i=0;i<r.data.length;i++){var x=r.data[i]; if(((x.kode||x.kode_wali||'').toString().toUpperCase()===kode)){found=x; break;}}
+    if(found){localStorage.setItem('pptq_role','wali'); localStorage.setItem('pptq_kode',kode); openApp('Wali '+kode); await loadAll(); return;}
+    msg.textContent = 'Kode wali tidak ketemu: '+kode+' (status: '+r.status+')'; return;
+  }
+  msg.textContent = 'Isi email+password admin, atau kode wali.';
+}
+function openApp(w){document.getElementById('loginBox').style.display='none'; document.getElementById('appBox').style.display='block'; document.getElementById('who').textContent=w;}
+function logout(){localStorage.removeItem('pptq_role'); localStorage.removeItem('pptq_kode'); location.reload();}
+window.onload = function(){var r=localStorage.getItem('pptq_role'); if(r){openApp(r); loadAll();}};
+</script></body></html>
