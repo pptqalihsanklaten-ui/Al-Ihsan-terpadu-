@@ -13,7 +13,6 @@
 <div id="msg"></div>
 <p style="font-size:13px;color:#666">Admin: isi email + password. Wali: isi kode wali saja.</p>
 </div>
-
 <div id="appBox" class="card" style="display:none">
 <div><b id="who"></b> <button onclick="logout()" style="width:auto;padding:8px 12px;background:#c00">Keluar</button></div>
 <div style="margin-top:10px"><span class="tab on" onclick="showPage('Santri',this)">Santri</span><span class="tab" onclick="showPage('Wali',this)">Wali</span><span class="tab" onclick="showPage('Sangu',this)">Sangu</span><span class="tab" onclick="showPage('Syah',this)">Syahriah</span><span class="tab" onclick="showPage('Kas',this)">Kas</span><span class="tab" onclick="showPage('Nilai',this)">Nilai</span></div>
@@ -21,18 +20,17 @@
 <button onclick="loadAll()" style="background:#111">🔄 Muat Ulang Data</button>
 <div id="loadMsg" style="font-size:13px;color:#666;margin-top:8px"></div>
 </div>
-
 <script>
 // ================= CONFIG - ISI 2 INI SAJA =================
 const SUPABASE_URL = "https://xfkyybnrhtnuvvrrxlp.supabase.co";
-const SUPABASE_ANON_KEY = "sb_publishable_Nh7pB44Heh2RLfMJiTdd4A_K6d9Q5SR";
+const SUPABASE_ANON_KEY= "sb_publishable_Nh7pB44Heh2RLfMJiTdd4A_K6d9Q5SR";
 const ADMIN_EMAIL = "pptqalihsan2@gmail.com";
 const ADMIN_PASSWORD = "Berkah123";
 // ===========================================================
 let D={santri:[],kode:[],sangu:[],syah:[],kas:[],nilai:[]};
 let ROLE='', KODE='';
-function H(){return{'apikey':SUPABASE_ANON_KEY,'Authorization':'Bearer '+SUPABASE_ANON_KEY}}
-async function apiGet(t,sel='*'){try{const r=await fetch(SUPABASE_URL+'/rest/v1/'+t+'?select='+sel+'&order=id',{headers:H()});const j=await r.json();return{status:r.status,data:Array.isArray(j)?j:[]}}catch(e){return{status:0,data:[]}}}
+// FIX KODULAR: tanpa header custom, apikey lewat URL saja biar tidak kena CORS preflight di WebViewer
+async function apiGet(t,sel='*'){try{const url=SUPABASE_URL+'/rest/v1/'+t+'?select='+encodeURIComponent(sel)+'&apikey='+encodeURIComponent(SUPABASE_ANON_KEY);const r=await fetch(url);const j=await r.json();return{status:r.status,data:Array.isArray(j)?j:[],err:(!Array.isArray(j)&&j)?JSON.stringify(j):''}}catch(e){return{status:0,data:[],err:String(e)}}}
 function showPage(p,el){document.querySelectorAll('.tab').forEach(x=>x.classList.remove('on'));if(el)el.classList.add('on');
 let h='';
 if(p=='Santri') h='<h3>Santri ('+D.santri.length+')</h3><table><tr><th>Nama</th><th>Kelas</th></tr>'+D.santri.map(s=>'<tr><td>'+(s.nama||s.name||'-')+'</td><td>'+(s.kelas||'')+'</td></tr>').join('')+'</table>';
@@ -50,7 +48,7 @@ const sg=await apiGet('sangu'); D.sangu=sg.data;
 const sy=await apiGet('syahriah'); D.syah=sy.data;
 const ks=await apiGet('kas'); D.kas=ks.data;
 const n=await apiGet('penilaian'); D.nilai=n.data;
-document.getElementById('loadMsg').textContent='Santri: '+D.santri.length+' | Kode wali: '+D.kode.length+' (status santri: '+s.status+')';
+document.getElementById('loadMsg').textContent='Santri: '+D.santri.length+' | Kode wali: '+D.kode.length+' (status santri: '+s.status+' '+(s.err||'')+')';
 showPage('Santri',document.querySelector('.tab'));}
 async function doLogin(){
 const msg=document.getElementById('msg'); msg.textContent='';
@@ -64,8 +62,8 @@ msg.textContent='Email / password admin salah';return;}
 if(kode){
 const r=await apiGet('kode_wali');
 const found=r.data.find(x=>((x.kode||x.kode_wali||'').toString().toUpperCase()===kode));
-if(found){ROLE='wali';KODE=kode;localStorage.setItem('pptq_role','wali');localStorage.setItem('pptq_kode',kode);try{localStorage.setItem('onesignal_tag',kode);}catch(e){}openApp('Wali '+kode);await loadAll();return;}
-msg.textContent='Kode wali tidak ketemu: '+kode;return;}
+if(found){ROLE='wali';KODE=kode;localStorage.setItem('pptq_role','wali');localStorage.setItem('pptq_kode',kode);openApp('Wali '+kode);await loadAll();return;}
+msg.textContent='Kode wali tidak ketemu: '+kode+' (status: '+r.status+')';return;}
 msg.textContent='Isi email+password admin, atau kode wali.';}
 function openApp(w){document.getElementById('loginBox').style.display='none';document.getElementById('appBox').style.display='block';document.getElementById('who').textContent='Masuk sebagai: '+w;}
 function logout(){localStorage.removeItem('pptq_role');localStorage.removeItem('pptq_kode');location.reload();}
