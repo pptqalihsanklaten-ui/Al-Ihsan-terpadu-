@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PPTQ Al Ihsan Terpadu</title>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;font-family:'Plus Jakarta Sans',system-ui,sans-serif}
+body{margin:0;background:#0f1e17;color:#0f1e17;min-height:100vh}
+.top{background:linear-gradient(135deg,#0b7a43 0%,#0a5c33 55%,#083d22 100%);color:#fff;padding:22px 18px 28px;border-radius:0 0 28px 28px;box-shadow:0 10px 30px rgba(0,0,0,.25)}
+.top small{letter-spacing:.18em;font-size:11px;opacity:.85;text-transform:uppercase}
+.top h1{margin:6px 0 2px;font-size:26px;line-height:1.1}
+.top p{margin:0;opacity:.9;font-size:13px}
+.badge{display:inline-block;background:#ffc93c;color:#1a1a1a;font-weight:800;font-size:11px;padding:6px 10px;border-radius:999px;margin-top:10px}
+.wrap{padding:16px;margin-top:-8px}
+.card{background:#fff;border-radius:20px;padding:18px;box-shadow:0 8px 24px rgba(0,0,0,.08)}
+label{font-size:12px;font-weight:700;color:#555}
+input{width:100%;padding:13px 14px;margin:6px 0 12px;border:1.5px solid #e5e7eb;border-radius:14px;font-size:15px;background:#f9fafb;outline:none}
+input:focus{border-color:#0b7a43;background:#fff}
+.btn{width:100%;padding:14px;border:0;border-radius:14px;background:linear-gradient(135deg,#0b7a43,#0a5c33);color:#fff;font-weight:800;font-size:15px;box-shadow:0 8px 18px rgba(11,122,67,.35);cursor:pointer}
+.btn2{background:#111}
+#msg{color:#c00;font-size:13px;margin-top:10px;min-height:18px;font-weight:600}
+.tabs{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0}
+.tab{padding:9px 14px;background:#eef2ef;border-radius:999px;font-size:13px;font-weight:700;cursor:pointer}
+.tab.on{background:#0b7a43;color:#fff;box-shadow:0 6px 14px rgba(11,122,67,.3)}
+.stat{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+.stat div{background:#f6f8f6;border-radius:16px;padding:12px}
+.stat b{font-size:20px}
+.stat span{font-size:11px;color:#666;font-weight:700}
+table{width:100%;border-collapse:collapse;margin-top:10px}
+th{font-size:11px;color:#888;text-align:left;padding:10px 8px}
+td{padding:12px 8px;border-top:1px solid #f0f0f0;font-size:14px}
+.row{display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid #f1f1f1}
+.avatar{width:42px;height:42px;border-radius:12px;background:#e6f3ec;color:#0b7a43;display:flex;align-items:center;justify-content:center;font-weight:800}
+.muted{font-size:12px;color:#888}
+#loadMsg{font-size:12px;color:#666;margin-top:10px}
+</style></head>
+<body>
+<div class="top"><small>✦ PPTQ Al Ihsan Terpadu • Klaten</small><h1>Assalamu’alaikum,<br>Selamat Datang.</h1><p>Kelola santri, sangu, syahriah & penilaian dalam satu aplikasi.</p><span class="badge">● APLIKASI RESMI PESANTREN</span></div>
+<div class="wrap">
+<div id="loginBox" class="card">
+<h3 style="margin:0 0 4px">Masuk Akun</h3><p class="muted" style="margin:0 0 14px">Admin pakai email + password. Wali pakai kode wali.</p>
+<label>EMAIL ADMIN</label><input id="email" placeholder="pptqalihsan2@gmail.com">
+<label>PASSWORD ADMIN</label><input id="pass" type="password" placeholder="••••••••">
+<label>KODE WALI</label><input id="kode" placeholder="Contoh : ROZAQ-RIDHO">
+<button class="btn" onclick="doLogin()">Masuk →</button><div id="msg"></div>
+<p class="muted" style="text-align:center">Lupa kode wali? Hubungi admin pesantren.</p>
+</div>
+
+<div id="appBox" class="card" style="display:none">
+<div style="display:flex;justify-content:space-between;align-items:center"><div><div class="muted">MASUK SEBAGAI</div><b id="who" style="font-size:18px"></b></div><button onclick="logout()" style="border:0;background:#fee2e2;color:#b91c1c;padding:9px 14px;border-radius:999px;font-weight:700">Keluar</button></div>
+<div class="stat"><div><span>TOTAL SANTRI</span><br><b id="cSantri">0</b></div><div><span>KODE WALI</span><br><b id="cWali">0</b></div></div>
+<div class="tabs"><span class="tab on" onclick="showPage('Santri',this)">👳 Santri</span><span class="tab" onclick="showPage('Wali',this)">👨‍👩‍👦 Wali</span><span class="tab" onclick="showPage('Sangu',this)">💰 Sangu</span><span class="tab" onclick="showPage('Syah',this)">📚 Syahriah</span><span class="tab" onclick="showPage('Kas',this)">🏦 Kas</span><span class="tab" onclick="showPage('Nilai',this)">⭐ Nilai</span></div>
+<div id="content"></div>
+<button class="btn btn2" onclick="loadAll()">🔄 Muat Ulang Data</button><div id="loadMsg"></div>
+</div>
+<p class="muted" style="text-align:center;margin-top:16px">© 2026 PPTQ Al Ihsan Terpadu • Dibuat untuk wali & admin</p>
+</div>
+<script>
+// ================= CONFIG - ISI 2 INI SAJA =================
+const SUPABASE_URL = "https://xfkyybnrhtnuvvrrxlp.supabase.co";
+const SUPABASE_ANON_KEY = "sb_publishable_Nh7pB44Heh2RLfMJiTdd4A_K6d9Q5SR";
+const ADMIN_EMAIL = "pptqalihsan2@gmail.com";
+const ADMIN_PASSWORD = "Berkah123";
+// ===========================================================
+let D={santri:[],kode:[],sangu:[],syah:[],kas:[],nilai:[]};
+async function apiGet(t,sel='*'){try{const url=SUPABASE_URL+'/rest/v1/'+t+'?select='+encodeURIComponent(sel)+'&apikey='+encodeURIComponent(SUPABASE_ANON_KEY);const r=await fetch(url);const j=await r.json();return{status:r.status,data:Array.isArray(j)?j:[],[STRIPPED]
+function showPage(p,el){document.querySelectorAll('.tab').forEach(x=>x.classList.remove('on'));if(el)el.classList.add('on');
+let h='';
+if(p=='Santri') h='<h3 style="margin:0">Daftar Santri</h3>'+D.santri.map(s=>'<div class="row"><div class="avatar">'+(s.nama||s.name||'?').charAt(0)+'</div><div style="flex:1"><b>'+(s.nama||s.name||'-')+'</b><div class="muted">'+(s.kelas||'')+' • '+(s.nis||s.id||'')+'</div></div><span style="background:#e6f3ec;color:#0b7a43;padding:6px 10px;border-radius:999px;font-size:11px;font-weight:800">AKTIF</span></div>').join('')||'<p class="muted">Belum ada santri</p>';
+if(p=='Wali') h='<h3 style="margin:0">Kode Wali</h3>'+D.kode.map(k=>'<div class="row"><div class="avatar" style="background:#fff7e0;color:#b45309">W</div><div style="flex:1"><b>'+(k.kode||k.kode_wali||'-')+'</b><div class="muted">'+(k.santri||k.nama_santri||'')+'</div></div></div>').join('')||'<p class="muted">Belum ada kode wali</p>';
+if(p=='Sangu') h='<h3>Sangu ('+D.sangu.length+')</h3>'+D.sangu.map(x=>'<div class="row"><div>'+JSON.stringify(x)+'</div></div>').join('')||'<p class="muted">Belum ada data sangu</p>';
+if(p=='Syah') h='<h3>Syahriah ('+D.syah.length+')</h3>'+D.syah.map(x=>'<div class="row"><div>'+JSON.stringify(x)+'</div></div>').join('')||'<p class="muted">Belum ada data</p>';
+if(p=='Kas') h='<h3>Kas ('+D.kas.length+')</h3>'+D.kas.map(x=>'<div class="row"><div>'+JSON.stringify(x)+'</div></div>').join('')||'<p class="muted">Belum ada data</p>';
+if(p=='Nilai') h='<h3>Penilaian ('+D.nilai.length+')</h3>'+D.nilai.map(x=>'<div class="row"><div>'+JSON.stringify(x)+'</div></div>').join('')||'<p class="muted">Belum ada data</p>';
+document.getElementById('content').innerHTML=h;}
+async function loadAll(){document.getElementById('loadMsg').textContent='Memuat...';const s=await apiGet('santri');D.santri=s.data;const k=await apiGet('kode_wali');D.kode=k.data;const sg=await apiGet('sangu');D.sangu=sg.data;const sy=await apiGet('syahriah');D.syah=sy.data;const ks=await apiGet('kas');D.kas=ks.data;const n=await apiGet('penilaian');D.nilai=n.data;document.getElementById('cSantri').textContent=D.santri.length;document.getElementById('cWali').textContent=D.kode.length;document.getElementById('loadMsg').textContent='Santri: '+D.santri.length+' | Kode wali: '+D.kode.length+' (status: '+s.status+')';showPage('Santri',document.querySelector('.tab'));}
+async function doLogin(){const msg=document.getElementById('msg');msg.textContent='';const email=document.getElementById('email').value.trim();const pass=document.getElementById('pass').value.trim();const kode=document.getElementById('kode').value.trim().toUpperCase();if(SUPABASE_ANON_KEY.indexOf('PASTE')!==-1){msg.textContent='ANON KEY belum diisi! Ganti PASTE-ANON-KEY di CONFIG.';return;}if(email&&pass){if(email===ADMIN_EMAIL&&pass===ADMIN_PASSWORD){localStorage.setItem('pptq_role','admin');localStorage.setItem('pptq_kode','');openApp('Admin');await loadAll();return;}msg.textContent='Email / password admin salah';return;}if(kode){const r=await apiGet('kode_wali');const found=r.data.find(x=>((x.kode||x.kode_wali||'').toString().toUpperCase()===kode));if(found){localStorage.setItem('pptq_role','wali');localStorage.setItem('pptq_kode',kode);openApp('Wali '+kode);await loadAll();return;}msg.textContent='Kode wali tidak ketemu: '+kode;return;}msg.textContent='Isi email+password admin, atau kode wali.';}
+function openApp(w){document.getElementById('loginBox').style.display='none';document.getElementById('appBox').style.display='block';document.getElementById('who').textContent=w;}
+function logout(){localStorage.removeItem('pptq_role');localStorage.removeItem('pptq_kode');location.reload();}
+window.onload=function(){const r=localStorage.getItem('pptq_role');if(r){openApp(r);loadAll();}};
+</script></body></html>
