@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="id"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PPTQ Al Ihsan Terpadu</title>
+<link rel="stylesheet" href="style.css">
+<script src="https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js" defer></script>
+</head><body>
+<div id="popup"><div class="p-icon">💬</div><div style="flex:1"><b id="popTitle">Al Ihsan Terpadu</b><p id="popMsg">Notifikasi baru</p></div><button class="p-close" onclick="hidePopup()">✕</button></div>
+<header class="header"><div class="logo">🕌</div><h1>PPTQ AL IHSAN<br>TERPADU</h1><p>Pesantren Tahfidz • Klaten • Premium</p></header>
+
+<section class="section" id="loginCard">
+<h2>👋 Selamat Datang</h2>
+<button class="btn-blue" onclick="loginAdmin()">Masuk Sebagai ADMIN</button>
+<div class="or">— atau —</div>
+<input id="kodeWali" placeholder="Kode Wali, contoh: ROZAQ-RIDHO">
+<button class="btn-orange" onclick="loginWali()">Masuk Sebagai WALI</button>
+<div id="loginMsg"></div>
+<small>Admin: pptqalihsan2@gmail.com • Wali: ROZAQ-RIDHO / MUQIT-FADLAN</small><br><br>
+<button class="btn-gray" onclick="testNotif()">🔔 Tes Popup Notif (bunyi + getar)</button>
+</section>
+
+<div id="app" class="hidden">
+<div class="grid">
+<div class="card c-blue"><b id="cSantri">-</b><span>TOTAL SANTRI</span><br><small>Semua santri aktif</small></div>
+<div class="card c-purple"><b id="cWali">-</b><span>KODE WALI</span><br><small>Wali terdaftar</small></div>
+<div class="card c-orange"><b id="cSangu">-</b><span>SANGU</span><br><small>Total catatan</small></div>
+<div class="card c-red"><b id="cSyah">-</b><span>SYAHRIAH</span><br><small>Total catatan</small></div>
+</div>
+<section class="section" id="adminMenu">
+<h2>✨ Menu Admin</h2>
+<div class="menu">
+<button class="btn-blue" onclick="showForm('santri')">➕ Tambah<br>Santri</button>
+<button class="btn-green" onclick="showForm('kode')">🔑 Tambah<br>Kode Wali</button>
+<button class="btn-orange" onclick="showForm('sangu')">💰 Catat<br>Sangu</button>
+<button class="btn-pink" onclick="showForm('syahriah')">📚 Catat<br>Syahriah</button>
+<button class="btn-blue" onclick="showForm('kas')">🏦 Catat<br>Kas</button>
+<button class="btn-green" onclick="showForm('nilai')">⭐ Input<br>Nilai</button>
+</div>
+<div id="formArea"></div>
+<button class="btn-gray" onclick="loadAll()">🔄 Muat Ulang Data</button><div id="diag"></div>
+</section>
+<section class="section"><h2>👳 Daftar Santri</h2><div id="listSantri"></div></section>
+<section class="section"><h2>👨‍👩‍👧 Daftar Kode Wali</h2><div id="listWali"></div></section>
+<section class="section"><h2>🕒 Riwayat Terakhir</h2><div id="listRiwayat"></div></section>
+</div>
+<nav class="bottom"><button onclick="window.scrollTo(0,0)">🏠<br>Beranda</button><button onclick="loadAll()">🔄<br>Refresh</button><button onclick="testNotif()">🔔<br>Notif</button><button onclick="logout()">🚪<br>Keluar</button></nav>
+<script src="config.js"></script>
+<script src="app.js"></script>
+</body></html>
